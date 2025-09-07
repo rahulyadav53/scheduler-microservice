@@ -84,7 +84,6 @@ class JobSchedulerService:
     
     async def create_job(self, job_data: JobCreate) -> Job:
         try:
-            # Validate schedule expression
             next_run = self._calculate_next_run(job_data.schedule_type, job_data.schedule_expression)
             current_time = datetime.timestamp.utcnow()
             
@@ -93,7 +92,6 @@ class JobSchedulerService:
             if existing_job:
                 raise ValueError(f"Job with name '{job_data.job_name}' already exists")
             
-            # Insert job into database
             query = """
                 INSERT INTO jobs (
                     job_name, job_description, job_type, schedule_type, 
@@ -124,7 +122,6 @@ class JobSchedulerService:
             
             job = Job(**result)
             
-            # Schedule the job if it's active
             if job.is_active:
                 await self._schedule_job(job)
             
@@ -138,15 +135,13 @@ class JobSchedulerService:
             self.logger.error(f"Error creating job: {e}")
             raise Exception(f"Failed to create job: {str(e)}")
     
+
     async def update_job(self, job_id: int, job_data: JobUpdate) -> Optional[Job]:
-        """Update an existing job"""
         try:
-            # Check if job exists
             existing_job = await self.get_job_by_id(job_id)
             if not existing_job:
                 return None
             
-            # Build dynamic update query
             update_fields = []
             params = []
             param_count = 1
@@ -187,12 +182,11 @@ class JobSchedulerService:
                 param_count += 1
             
             if not update_fields:
-                # No fields to update
                 return existing_job
             
-            # Always update modified_time
+            # update modified_time
             update_fields.append(f"modified_time = ${param_count}")
-            params.append(datetime.utcnow())
+            params.append(datetime.timestamp.utcnow())
             param_count += 1
             
             # Calculate new next run if schedule changed
@@ -204,7 +198,7 @@ class JobSchedulerService:
                 params.append(next_run)
                 param_count += 1
             
-            params.append(job_id)  # Add job_id for WHERE clause
+            params.append(job_id)
             
             query = f"""
                 UPDATE jobs 
@@ -219,7 +213,6 @@ class JobSchedulerService:
             
             if result:
                 job = Job(**result)
-                # Reschedule the job
                 await self._reschedule_job(job)
                 self.logger.info(f"Job updated successfully: {job.job_name}")
                 return job
@@ -233,8 +226,8 @@ class JobSchedulerService:
             self.logger.error(f"Error updating job {job_id}: {e}")
             raise Exception(f"Failed to update job {job_id}: {str(e)}")
     
+
     async def _get_job_by_name(self, job_name: str) -> Optional[Job]:
-        """Get job by name (helper method)"""
         try:
             query = """
                 SELECT job_id, job_name, job_description, job_type, schedule_type,
@@ -250,8 +243,8 @@ class JobSchedulerService:
         except Exception:
             return None
     
+
     async def _load_jobs_from_database(self):
-        """Load and schedule all active jobs from database"""
         try:
             jobs = await self.get_all_jobs()
             for job in jobs:
@@ -264,7 +257,6 @@ class JobSchedulerService:
             self.logger.error(f"Error loading jobs from database: {e}")
     
     async def _schedule_job(self, job: Job):
-        """Schedule a job with the scheduler"""
         try:
             if job.schedule_type == ScheduleType.CRON:
                 trigger = CronTrigger.from_crontab(job.schedule_expression)
@@ -289,15 +281,16 @@ class JobSchedulerService:
             self.logger.error(f"Error scheduling job {job.job_name}: {e}")
     
     async def _reschedule_job(self, job: Job):
-        """Reschedule an existing job"""
         try:
             # Remove existing job
             try:
+                # this will  not delete the job instead 
+                # removal of scheduled jobs from the APScheduler's internal registry
+                # job from executing any future scheduled runs
                 self.scheduler.remove_job(str(job.job_id))
             except:
                 pass
             
-            # Schedule with new parameters
             if job.is_active:
                 await self._schedule_job(job)
             
@@ -305,7 +298,6 @@ class JobSchedulerService:
             self.logger.error(f"Error rescheduling job {job.job_name}: {e}")
     
     async def _execute_job(self, job_id: int):
-        """Execute a scheduled job"""
         try:
             job = await self.get_job_by_id(job_id)
             if not job or not job.is_active:
@@ -314,7 +306,7 @@ class JobSchedulerService:
             self.logger.info(f"Executing job: {job.job_name}")
             
             # Update last run timestamp
-            current_time = datetime.utcnow()
+            current_time = datetime.timestamp.utcnow()
             next_run = self._calculate_next_run(job.schedule_type, job.schedule_expression)
             
             query = """
@@ -324,34 +316,14 @@ class JobSchedulerService:
             """
             
             await self.db.execute_command(query, current_time, next_run, job_id)
-            
-            # Perform job work
-            await self._perform_job_work(job)
-            
+                        
             self.logger.info(f"Job {job.job_name} executed successfully")
             
         except Exception as e:
             self.logger.error(f"Error executing job {job_id}: {e}")
     
-    async def _perform_job_work(self, job: Job):
-        """Perform the actual work for a job"""
-        # Simulate work based on job type
-        if job.job_type == "email":
-            await asyncio.sleep(2)
-            self.logger.info(f"Email sent for job: {job.job_name}")
-        elif job.job_type == "data_processing":
-            await asyncio.sleep(5)
-            self.logger.info(f"Data processed for job: {job.job_name}")
-        elif job.job_type == "cleanup":
-            await asyncio.sleep(1)
-            self.logger.info(f"Cleanup completed for job: {job.job_name}")
-        else:
-            await asyncio.sleep(1)
-            self.logger.info(f"Executed generic job: {job.job_name}")
-    
     def _calculate_next_run(self, schedule_type: ScheduleType, schedule_expression: str) -> datetime:
-        """Calculate the next run time for a job"""
-        now = datetime.utcnow()
+        now = datetime.timestamp.utcnow()
         
         if schedule_type == ScheduleType.CRON:
             cron = croniter(schedule_expression, now)
@@ -363,12 +335,10 @@ class JobSchedulerService:
             raise ValueError(f"Unsupported schedule type: {schedule_type}")
     
     def _parse_interval_trigger(self, expression: str) -> IntervalTrigger:
-        """Parse interval expression and return IntervalTrigger"""
         seconds = self._parse_interval_seconds(expression)
         return IntervalTrigger(seconds=seconds)
     
     def _parse_interval_seconds(self, expression: str) -> int:
-        """Parse interval expression to seconds"""
         expression = expression.strip().lower()
         
         if expression.endswith('s'):
