@@ -79,8 +79,6 @@ python src/main.py
 The application will be available at:
 - **API**: http://localhost:8000
 - **Swagger Documentation**: http://localhost:8000/docs
-- **ReDoc**: http://localhost:8000/redoc
-- **pgAdmin** (optional): http://localhost:8080
 
 ## 🔗 API Endpoints
 
@@ -88,7 +86,6 @@ The application will be available at:
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `GET` | `/` | Root endpoint with welcome message |
 | `GET` | `/health` | Health check endpoint |
 | `GET` | `/info` | Application information |
 | `GET` | `/docs` | Swagger UI documentation |
@@ -213,9 +210,9 @@ curl -X GET "http://localhost:8000/api/v1/jobs/1" \
   -H "Content-Type: application/json" | jq .
 ```
 
-### 7. Update a Job (Disable and Change Schedule)
+### 7. Update a Job
 ```bash
-curl -X PUT "http://localhost:8000/api/v1/jobs/1" \
+curl -X PATCH "http://localhost:8000/api/v1/jobs/1" \
   -H "Content-Type: application/json" \
   -d '{
     "job_description": "Updated: Daily database backup with compression",
@@ -352,7 +349,7 @@ curl -X POST "$BASE_URL/api/v1/jobs/" \
 
 # Update job
 echo -e "\n5. Update job..."
-curl -X PUT "$BASE_URL/api/v1/jobs/$JOB1_ID" \
+curl -X PATCH "$BASE_URL/api/v1/jobs/$JOB1_ID" \
   -H "Content-Type: application/json" \
   -d '{
     "is_active": false

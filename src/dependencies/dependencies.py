@@ -1,7 +1,6 @@
-import datetime
+from datetime import datetime
 import logging
 import os
-from functools import lru_cache
 from typing import Optional
 
 from pydantic import Field
@@ -15,7 +14,6 @@ from src.services.jobScheduler import JobSchedulerService
 
 
 class DatabaseSettings(BaseSettings):
-    """Database configuration settings"""
     
     # Database connection settings
     database_host: str = Field(default="localhost", env="DB_HOST")
@@ -24,12 +22,10 @@ class DatabaseSettings(BaseSettings):
     database_user: str = Field(default="postgres", env="DB_USER")
     database_password: str = Field(default="password", env="DB_PASSWORD")
     
-    # Connection pool settings
     min_pool_size: int = Field(default=1, env="DB_MIN_POOL_SIZE")
     max_pool_size: int = Field(default=10, env="DB_MAX_POOL_SIZE")
     command_timeout: int = Field(default=60, env="DB_COMMAND_TIMEOUT")
     
-    # SSL and other connection options
     database_ssl: bool = Field(default=False, env="DB_SSL")
     
     model_config = {
@@ -48,7 +44,7 @@ class DatabaseSettings(BaseSettings):
         )
 
 
-# Global instances - Singleton pattern
+# Global instances
 _database_settings: Optional[DatabaseSettings] = None
 _db_connection: Optional[IDbConnection] = None
 _job_scheduler: Optional[JobSchedulerService] = None
@@ -124,14 +120,12 @@ async def check_database_health() -> dict:
     logger = get_logger()
     
     try:
-        # Check 1: Get database connection
         logger.debug("Performing database health check...")
         db_connection = await get_database_connection()
         
         if not db_connection:
             raise Exception("Database connection is None")
         
-        # Verify connection is active
         if not db_connection.is_connected:
             raise Exception("Database connection is not active")
         

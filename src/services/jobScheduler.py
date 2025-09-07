@@ -1,4 +1,3 @@
-import asyncio
 import logging
 from datetime import datetime, timedelta
 from typing import List, Optional
@@ -7,7 +6,6 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 from apscheduler.jobstores.memory import MemoryJobStore
-import re
 
 from src.models.job import Job, JobCreate, JobUpdate, ScheduleType
 from src.repositories.IDbConnection import IDbConnection
@@ -19,7 +17,7 @@ class JobSchedulerService:
         self.db = db_connection
         self.scheduler = AsyncIOScheduler()
         self.scheduler.add_jobstore(MemoryJobStore(), 'default')
-        self.logger = logging.getLogger(__name__)
+        self.logger = logging.getLogger(__name__) # same
         self._is_running = False
     
     async def start_scheduler(self):

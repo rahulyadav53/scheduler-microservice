@@ -62,7 +62,7 @@ async def create_job(
         )
 
 
-@router.put("/{job_id}", response_model=Job)
+@router.patch("/{job_id}", response_model=Job)
 async def update_job(
     job_id: int,
     job_data: JobUpdate,

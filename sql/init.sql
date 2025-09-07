@@ -13,13 +13,13 @@ CREATE TABLE IF NOT EXISTS jobs (
     next_run_timestamp TIMESTAMP WITH TIME ZONE
 );
 
--- Create indexes for better performance
+-- Create indexes
 CREATE INDEX IF NOT EXISTS idx_jobs_active ON jobs(is_active) WHERE is_active = TRUE;
 CREATE INDEX IF NOT EXISTS idx_jobs_next_run ON jobs(next_run_timestamp) WHERE is_active = TRUE;
 CREATE INDEX IF NOT EXISTS idx_jobs_type ON jobs(job_type);
 CREATE INDEX IF NOT EXISTS idx_jobs_schedule_type ON jobs(schedule_type);
 
--- Insert sample data (optional)
+-- Insert sample data
 INSERT INTO jobs (job_name, job_description, job_type, schedule_type, schedule_expression, is_active) 
 VALUES 
     ('Daily Backup', 'Daily database backup', 'backup', 'cron', '0 2 * * *', true),

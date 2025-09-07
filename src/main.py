@@ -1,4 +1,5 @@
-import datetime
+from datetime import datetime
+import uvicorn
 from fastapi import FastAPI, HTTPException
 from contextlib import asynccontextmanager
 
@@ -16,8 +17,6 @@ async def lifespan(app: FastAPI):
     logger = get_logger()    
     try:
         logger.info("Starting Job Scheduler Microservice...") 
-
-        # Initialize the job scheduler (this also initializes database)
         await get_job_scheduler()
         logger.info("Job Scheduler Microservice started successfully")
         yield
@@ -41,24 +40,11 @@ app = FastAPI(
     openapi_url="/openapi.json"
 )
 
-
-# Include routers
 app.include_router(
     jobs.router, 
     prefix="/api/v1/jobs", 
     tags=["jobs"]
 )
-
-
-@app.get("/", tags=["root"])
-async def read_root():
-    return {
-        "message": "Welcome to the Job Scheduler Microservice!",
-        "version": "1.0.0",
-        "docs": "/docs",
-        "health": "/health"
-    }
-
 
 @app.get("/health", tags=["health"])
 async def health_check():
@@ -87,7 +73,6 @@ async def health_check():
 
 @app.get("/info", tags=["info"])
 async def app_info():
-    """Application information endpoint"""
     return {
         "name": "Job Scheduler Microservice",
         "version": "1.0.0",
@@ -108,7 +93,6 @@ async def app_info():
 # Global exception handler
 @app.exception_handler(500)
 async def internal_server_error_handler(request, exc):
-    """Handle internal server errors"""
     logger = get_logger()
     logger.error(f"Internal server error: {exc}")
     
@@ -120,7 +104,6 @@ async def internal_server_error_handler(request, exc):
 
 @app.exception_handler(400)
 async def bad_request_handler(request, exc):
-    """Handle 400 errors"""
     return {
         "error": "Bad Request",
         "message": f"The request body could be wrong or was missing required parameters",
@@ -129,7 +112,6 @@ async def bad_request_handler(request, exc):
 
 @app.exception_handler(404)
 async def not_found_handler(request, exc):
-    """Handle 404 errors"""
     return {
         "error": "Not Found",
         "message": f"The requested resource was not found",
@@ -137,7 +119,6 @@ async def not_found_handler(request, exc):
     }
 
 if __name__ == "__main__":
-    import uvicorn
     
     uvicorn.run(
         "src.main:app",
