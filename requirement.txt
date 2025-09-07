@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+asyncpg
+pydantic
+pydantic_settings
+python-dotenv
+croniter
+apscheduler
+python-multipart
