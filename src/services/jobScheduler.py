@@ -85,7 +85,7 @@ class JobSchedulerService:
     async def create_job(self, job_data: JobCreate) -> Job:
         try:
             next_run = self._calculate_next_run(job_data.schedule_type, job_data.schedule_expression)
-            current_time = datetime.timestamp.utcnow()
+            current_time = datetime.utcnow()
             
             # Check if job name already exists
             existing_job = await self._get_job_by_name(job_data.job_name)
@@ -186,7 +186,7 @@ class JobSchedulerService:
             
             # update modified_time
             update_fields.append(f"modified_time = ${param_count}")
-            params.append(datetime.timestamp.utcnow())
+            params.append(datetime.utcnow())
             param_count += 1
             
             # Calculate new next run if schedule changed
@@ -306,7 +306,7 @@ class JobSchedulerService:
             self.logger.info(f"Executing job: {job.job_name}")
             
             # Update last run timestamp
-            current_time = datetime.timestamp.utcnow()
+            current_time = datetime.utcnow()
             next_run = self._calculate_next_run(job.schedule_type, job.schedule_expression)
             
             query = """
@@ -323,7 +323,7 @@ class JobSchedulerService:
             self.logger.error(f"Error executing job {job_id}: {e}")
     
     def _calculate_next_run(self, schedule_type: ScheduleType, schedule_expression: str) -> datetime:
-        now = datetime.timestamp.utcnow()
+        now = datetime.utcnow()
         
         if schedule_type == ScheduleType.CRON:
             cron = croniter(schedule_expression, now)

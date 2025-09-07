@@ -13,7 +13,6 @@ from src.dependencies.dependencies import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Application lifespan management"""
     logger = get_logger()    
     try:
         logger.info("Starting Job Scheduler Microservice...") 
@@ -21,7 +20,6 @@ async def lifespan(app: FastAPI):
         # Initialize the job scheduler (this also initializes database)
         await get_job_scheduler()
         logger.info("Job Scheduler Microservice started successfully")
-        
         yield
         
     except Exception as e:
@@ -74,7 +72,7 @@ async def health_check():
         
         return {
             "status": overall_status,
-            "timestamp": datetime.timestamp.utcnow().isoformat() + "Z", 
+            "timestamp": datetime.utcnow().isoformat() + "Z", 
             "services": {
                 "database": db_health
             }

@@ -1,3 +1,4 @@
+import datetime
 import logging
 import os
 from functools import lru_cache
@@ -54,9 +55,7 @@ _job_scheduler: Optional[JobSchedulerService] = None
 _logger: Optional[logging.Logger] = None
 
 
-# @lru_cache()
 def get_database_settings() -> DatabaseSettings:
-    """Get database settings (cached)"""
     global _database_settings
     if _database_settings is None:
         _database_settings = DatabaseSettings()
@@ -64,7 +63,6 @@ def get_database_settings() -> DatabaseSettings:
 
 
 def get_logger() -> logging.Logger:
-    """Get configured logger"""
     global _logger
     if _logger is None:
         logging.basicConfig(
@@ -76,7 +74,6 @@ def get_logger() -> logging.Logger:
 
 
 async def get_database_connection() -> IDbConnection:
-    """Get database connection dependency"""
     global _db_connection
     
     if _db_connection is None:
@@ -124,10 +121,6 @@ async def get_job_scheduler() -> JobSchedulerService:
     return _job_scheduler
 
 async def check_database_health() -> dict:
-    """Check database health by verifying connection"""
-    import time
-    from datetime import datetime
-    
     logger = get_logger()
     
     try:
@@ -145,7 +138,7 @@ async def check_database_health() -> dict:
         return {
             "status": "healthy",
             "connected": True,
-            "timestamp": datetime.timestamp.utcnow().isoformat() + "Z"
+            "timestamp": datetime.utcnow().isoformat() + "Z"
         }
         
     except Exception as e:
@@ -155,12 +148,11 @@ async def check_database_health() -> dict:
             "status": "unhealthy",
             "connected": False,
             "error": str(e),
-            "timestamp": datetime.timestamp.utcnow().isoformat() + "Z"
+            "timestamp": datetime.utcnow().isoformat() + "Z"
         }
 
 
 async def cleanup_dependencies():
-    """Cleanup all dependencies during application shutdown"""
     global _job_scheduler, _db_connection
     
     logger = get_logger()
